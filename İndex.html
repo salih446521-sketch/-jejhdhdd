@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Oyun</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        font-family: Arial;
+        transition: background 1s;
+    }
+
+    #game {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+    }
+
+    #player {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        background: red;
+        bottom: 50px;
+        left: 100px;
+        border-radius: 10px;
+    }
+
+    .enemy {
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        background: black;
+        bottom: 50px;
+    }
+
+    .tree {
+        position: absolute;
+        width: 30px;
+        height: 60px;
+        background: green;
+        bottom: 50px;
+        opacity: 0.7;
+    }
+
+    #score, #health, #level {
+        position: absolute;
+        left: 10px;
+        color: white;
+        font-size: 20px;
+    }
+
+    #health { top: 40px; }
+    #level { top: 70px; }
+    #score { top: 10px; }
+
+    #gameOver {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 40px;
+        color: white;
+        display: none;
+    }
+</style>
+</head>
+<body>
+
+<div id="game">
+    <div id="player"></div>
+    <div id="score">Skor: 0</div>
+    <div id="health">Can: 3</div>
+    <div id="level">Level: 1</div>
+    <div id="gameOver">GAME OVER</div>
+</div>
+
+<script>
+let player = document.getElementById("player");
+let game = document.getElementById("game");
+let scoreText = document.getElementById("score");
+let healthText = document.getElementById("health");
+let levelText = document.getElementById("level");
+let gameOverText = document.getElementById("gameOver");
+
+let velocityY = 0;
+let gravity = 1.2;
+let isJumping = false;
+
+let score = 0;
+let health = 3;
+let level = 1;
+
+let speed = 6;
+let gameOver = false;
+
+function jump() {
+    if (!isJumping) {
+        velocityY = 20;
+        isJumping = true;
+    }
+}
+
+document.addEventListener("keydown", e => {
+    if (e.code === "Space") jump();
+});
+document.addEventListener("touchstart", jump);
+
+function updatePlayer() {
+    velocityY -= gravity;
+    let bottom = parseFloat(getComputedStyle(player).bottom);
+    let newBottom = bottom + velocityY;
+
+    if (newBottom <= 50) {
+        newBottom = 50;
+        isJumping = false;
+    }
+
+    player.style.bottom = newBottom + "px";
+}
+
+// GECE GÜNDÜZ
+let day = true;
+setInterval(() => {
+    day = !day;
+    if (day) {
+        document.body.style.background = "linear-gradient(#87CEEB,#4CAF50)";
+    } else {
+        document.body.style.background = "linear-gradient(#001,#020)";
+    }
+}, 8000);
+
+// AĞAÇ
+function createTree() {
+    if (gameOver) return;
+
+    let tree = document.createElement("div");
+    tree.classList.add("tree");
+    game.appendChild(tree);
+
+    let x = window.innerWidth;
+
+    let interval = setInterval(() => {
+        if (gameOver) {
+            clearInterval(interval);
+            tree.remove();
+            return;
+        }
+
+        x -= speed - 2;
+        tree.style.left = x + "px";
+
+        if (x < -30) {
+            clearInterval(interval);
+            tree.remove();
+        }
+    }, 20);
+
+    setTimeout(createTree, 2000);
+}
+
+// DÜŞMAN
+function createEnemy() {
+    if (gameOver) return;
+
+    let enemy = document.createElement("div");
+    enemy.classList.add("enemy");
+    game.appendChild(enemy);
+
+    let x = window.innerWidth;
+
+    let interval = setInterval(() => {
+        if (gameOver) {
+            clearInterval(interval);
+            enemy.remove();
+            return;
+        }
+
+        x -= speed;
+        enemy.style.left = x + "px";
+
+        let p = player.getBoundingClientRect();
+        let e = enemy.getBoundingClientRect();
+
+        if (
+            p.right > e.left &&
+            p.left < e.right &&
+            p.bottom > e.top &&
+            p.top < e.bottom
+        ) {
+            enemy.remove();
+            clearInterval(interval);
+
+            health--;
+            player.style.background = "yellow";
+            setTimeout(()=>player.style.background="red",200);
+
+            healthText.innerText = "Can: " + health;
+
+            if (health <= 0) {
+                gameOver = true;
+                gameOverText.style.display = "block";
+            }
+        }
+
+        if (x < -50) {
+            clearInterval(interval);
+            enemy.remove();
+            score++;
+            scoreText.innerText = "Skor: " + score;
+
+            // LEVEL ARTIR
+            if (score % 5 === 0) {
+                level++;
+                speed += 1;
+                levelText.innerText = "Level: " + level;
+            }
+        }
+
+    }, 20);
+
+    setTimeout(createEnemy, Math.random()*2000+1000);
+}
+
+// LOOP
+function gameLoop() {
+    if (!gameOver) {
+        updatePlayer();
+        requestAnimationFrame(gameLoop);
+    }
+}
+
+createEnemy();
+createTree();
+gameLoop();
+</script>
+
+</body>
+</html>
